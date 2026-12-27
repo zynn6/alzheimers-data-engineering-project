@@ -15,6 +15,13 @@ answer whether they took it and how they feel, and the nurse sees the answers.
 | Reminders | Who gets emails, why someone does not, and what was sent |
 | Data pipelines | Each cleaning step, its row counts and the problems it found |
 
+## Try the demo
+
+`demo/demo.html` shows every page without installing anything. Download the repo, then
+double-click the file to open it in your browser. You can click through the nurse's pages
+and a patient's email and check-in. It is a set of captured pages with invented answers, so
+typing and saving do not work there, and it does not change when the app does.
+
 ## How the data flows
 
 ```
@@ -170,6 +177,7 @@ hospital file all ended in 2025, so each patient needs a new one.
 | `tracker/jobs.py` | Runs the timed work |
 | `tracker/mailer.py` | The email texts and SMTP |
 | `data/raw/` | The hospital file |
+| `demo/` | A click-through demo in one HTML file |
 | `scripts/` | Makes the demo data |
 | `tests/` | Tests for the rules and for every page |
 | `tracker/metrics.py`, `charts.py`, `report.py` | Numbers, graphs, weekly report |
