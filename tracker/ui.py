@@ -1,4 +1,5 @@
 """Shared pieces of the Streamlit pages."""
+
 from __future__ import annotations
 
 import threading
@@ -13,19 +14,25 @@ from .config import Settings, load_settings, to_local, utc_now
 from .db import make_engine, pipeline_runs
 from .pipelines import patients
 
-DELIVERY = {"queued": "Waiting", "preview": "Not sent, email is not set up",
-            "sending": "Unclear, check with the patient", "sent": "Sent", "failed": "Failed",
-            "skipped": "Not sent, too late"}
-
+DELIVERY = {
+    "queued": "Waiting",
+    "preview": "Not sent, email is not set up",
+    "sending": "Unclear, check with the patient",
+    "sent": "Sent",
+    "failed": "Failed",
+    "skipped": "Not sent, too late",
+}
 
 
 @st.cache_resource(show_spinner="Preparing patient data")
 def get_engine():
     engine = make_engine(load_settings().database_url)
     with engine.connect() as con:
-        runs = con.execute(select(func.count()).select_from(pipeline_runs)
-                           .where(pipeline_runs.c.status == "ok",
-                                  pipeline_runs.c.pipeline == patients.NAME)).scalar()
+        runs = con.execute(
+            select(func.count())
+            .select_from(pipeline_runs)
+            .where(pipeline_runs.c.status == "ok", pipeline_runs.c.pipeline == patients.NAME)
+        ).scalar()
     if not runs:
         patients.refresh(engine)
     return engine

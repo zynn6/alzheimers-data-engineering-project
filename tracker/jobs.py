@@ -5,6 +5,7 @@ The app calls check() every minute. When the app may be asleep, a scheduler runs
 100 minutes and sends each one at its exact time, so it does not matter if the
 scheduler itself starts late.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -54,8 +55,13 @@ def run_for(engine: Engine, settings: Settings, minutes: int) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wait", type=int, default=0, metavar="MINUTES",
-                        help="stay to send doses due within this many minutes")
+    parser.add_argument(
+        "--wait",
+        type=int,
+        default=0,
+        metavar="MINUTES",
+        help="stay to send doses due within this many minutes",
+    )
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     config = load_settings()
     run_for(make_engine(config.database_url), config, parser.parse_args().wait)

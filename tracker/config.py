@@ -1,4 +1,5 @@
 """Settings, read from Streamlit secrets first and environment variables second."""
+
 from __future__ import annotations
 
 import os

@@ -1,4 +1,5 @@
 """The weekly report: one line per patient, read from the gold table."""
+
 from __future__ import annotations
 
 from datetime import date, timedelta

@@ -1,4 +1,5 @@
 """Numbers behind the graphs, all read from the gold table."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -19,9 +20,13 @@ COUNTED = [TAKEN, NOT_TAKEN, NO_ANSWER]
 
 def patient_days(engine: Engine, start: date, end: date) -> pd.DataFrame:
     """Gold rows for these days with the patient's name and the number of counted doses."""
-    df = frame(engine, select(gold_patient_days, patients.c.name).join(
-        patients, patients.c.patient_id == gold_patient_days.c.patient_id
-    ).where(gold_patient_days.c.day.between(start, end)).order_by(gold_patient_days.c.day))
+    df = frame(
+        engine,
+        select(gold_patient_days, patients.c.name)
+        .join(patients, patients.c.patient_id == gold_patient_days.c.patient_id)
+        .where(gold_patient_days.c.day.between(start, end))
+        .order_by(gold_patient_days.c.day),
+    )
     numbers = [*OUTCOME_COLUMNS.values(), *MOOD_COLUMNS.values()]
     df[numbers] = df[numbers].astype(int)  # an empty result has no number types
     df["counted"] = df[[OUTCOME_COLUMNS[o] for o in COUNTED]].sum(axis=1)
@@ -42,6 +47,8 @@ def by_patient(df: pd.DataFrame) -> pd.DataFrame:
     out["answered"] = out["taken"] + out["not_taken"]
     out["share"] = out["taken"] / out["counted"]
     out["mood"] = average_mood(out)
-    out["group"] = [GROUPS[0] if s >= COOPERATING_FROM else GROUPS[1] if s > 0 else GROUPS[2]
-                    for s in out["share"]]
+    out["group"] = [
+        GROUPS[0] if s >= COOPERATING_FROM else GROUPS[1] if s > 0 else GROUPS[2]
+        for s in out["share"]
+    ]
     return out.sort_values("share", ascending=False)

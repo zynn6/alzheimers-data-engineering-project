@@ -1,4 +1,5 @@
 """Opens every page the way Streamlit does."""
+
 from pathlib import Path
 
 import pytest
@@ -60,7 +61,9 @@ def test_nurse_sets_a_course_and_the_patient_answers(engine):
     patient.button[0].click().run()
     patient.button(key="mood4").click().run()
     assert patient.success and not patient.exception
-    person = care.overview(engine, ui.today()).set_index("patient_id").loc[int(course["patient_id"])]
+    person = (
+        care.overview(engine, ui.today()).set_index("patient_id").loc[int(course["patient_id"])]
+    )
     assert (person["today"], person["mood"]) == ("Taken", 4)
 
 

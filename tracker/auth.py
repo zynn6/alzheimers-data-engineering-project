@@ -1,4 +1,5 @@
 """One shared password in front of the nurse pages."""
+
 from __future__ import annotations
 
 import hmac
@@ -24,7 +25,8 @@ def signed_in() -> bool:
 def sign_in(password: str) -> bool:
     with _one_at_a_time:  # wrong guesses queue up, which makes guessing slow
         ok = password_set() and hmac.compare_digest(
-            password.encode(), load_settings().nurse_password.encode())
+            password.encode(), load_settings().nurse_password.encode()
+        )
         if not ok:
             time.sleep(GUESS_DELAY)
     st.session_state.signed_in = ok

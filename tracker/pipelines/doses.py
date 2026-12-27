@@ -7,6 +7,7 @@ gold_patient_days  totals per patient and day, for the graphs and the report
 The tables are rebuilt from the start each time, so running it twice gives the
 same result and a rule changed here also applies to old doses.
 """
+
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -15,8 +16,7 @@ import pandas as pd
 from sqlalchemy import Engine, delete, func, insert, select
 
 from ..config import ANSWER_DAYS, to_local
-from ..db import (bronze_answers, gold_patient_days, pipeline_runs, reminders,
-                  silver_doses, table)
+from ..db import bronze_answers, gold_patient_days, pipeline_runs, reminders, silver_doses, table
 from .runner import Context, run
 
 NAME = "Daily answers"
@@ -24,8 +24,14 @@ TAKEN, NOT_TAKEN, NO_ANSWER = "Taken", "Not taken", "No answer"
 WAITING, NOT_REACHED = "Waiting for answer", "Email problem"
 NOT_SENT = "Not sent yet"
 # Column in gold_patient_days for each outcome.
-OUTCOME_COLUMNS = {TAKEN: "taken", NOT_TAKEN: "not_taken", NO_ANSWER: "no_answer",
-                   WAITING: "waiting", NOT_REACHED: "not_reached", NOT_SENT: "not_sent"}
+OUTCOME_COLUMNS = {
+    TAKEN: "taken",
+    NOT_TAKEN: "not_taken",
+    NO_ANSWER: "no_answer",
+    WAITING: "waiting",
+    NOT_REACHED: "not_reached",
+    NOT_SENT: "not_sent",
+}
 MOOD_COLUMNS = {n: f"mood_{n}" for n in range(1, 6)}
 
 
@@ -45,8 +51,11 @@ def validate(df: pd.DataFrame, ctx: Context) -> pd.DataFrame:
             problem = "Answer to an unknown reminder"
         elif row.response not in ("taken", "not_taken") and pd.notna(row.response) or not mood_ok:
             problem = "Answer with an unknown value"
-        elif not day <= to_local(row.received_at, ctx.options["timezone"]).date() <= (
-                day + timedelta(days=ANSWER_DAYS)):
+        elif (
+            not day
+            <= to_local(row.received_at, ctx.options["timezone"]).date()
+            <= (day + timedelta(days=ANSWER_DAYS))
+        ):
             problem = "Answer outside the days it was open"
         if problem:
             ctx.issue(None, "answer", f"{problem} (answer {row.id})", "Left out")
@@ -58,15 +67,20 @@ def validate(df: pd.DataFrame, ctx: Context) -> pd.DataFrame:
 
 def merge_corrections(df: pd.DataFrame, ctx: Context) -> pd.DataFrame:
     # Patients answer in two taps and may change their mind: the last value wins.
-    out = (df.sort_values("id").groupby("reminder_id")[["response", "mood", "received_at"]]
-           .last().reset_index())
+    out = (
+        df.sort_values("id")
+        .groupby("reminder_id")[["response", "mood", "received_at"]]
+        .last()
+        .reset_index()
+    )
     ctx.detail = f"{len(df)} taps combined into {len(out)} answered doses"
     return out
 
 
 def join_doses(df: pd.DataFrame, ctx: Context) -> pd.DataFrame:
     sent = table(ctx.engine, reminders)[
-        ["id", "patient_id", "course_id", "medication", "due_date", "dose_time", "delivery"]]
+        ["id", "patient_id", "course_id", "medication", "due_date", "dose_time", "delivery"]
+    ]
     out = sent.rename(columns={"id": "reminder_id"}).merge(df, on="reminder_id", how="left")
     out["outcome"] = [outcome(row, ctx.options["today"]) for row in out.itertuples()]
     ctx.detail = f"{len(out)} doses, {len(df)} of them answered"
@@ -91,8 +105,13 @@ def check(df: pd.DataFrame, ctx: Context) -> pd.DataFrame:
         raise ValueError("A dose has an unknown outcome")
     unreached = df[df["outcome"] == NOT_REACHED]
     for row in unreached.itertuples():
-        ctx.issue(row.patient_id, "email", f"No reminder arrived for {row.due_date} {row.dose_time}",
-                  "Not counted against the patient", True)
+        ctx.issue(
+            row.patient_id,
+            "email",
+            f"No reminder arrived for {row.due_date} {row.dose_time}",
+            "Not counted against the patient",
+            True,
+        )
     ctx.detail = f"One row per dose, {len(unreached)} without a delivered email"
     return df
 
@@ -120,20 +139,32 @@ def summarise(df: pd.DataFrame) -> pd.DataFrame:
     return flags.groupby(["patient_id", "day"], as_index=False).sum()
 
 
-STEPS = [("Extract", extract), ("Validate", validate), ("Merge corrections", merge_corrections),
-         ("Join doses", join_doses), ("Quality check", check), ("Load", load)]
+STEPS = [
+    ("Extract", extract),
+    ("Validate", validate),
+    ("Merge corrections", merge_corrections),
+    ("Join doses", join_doses),
+    ("Quality check", check),
+    ("Load", load),
+]
 
 
 def refresh(engine: Engine, today: date, timezone: str, force: bool = False) -> int | None:
     """Run the pipeline if a reminder, an answer or the date changed since the last run."""
     with engine.connect() as con:
         parts = [today, con.execute(select(func.count(), func.max(bronze_answers.c.id))).one()]
-        parts += con.execute(select(reminders.c.delivery, func.count()).group_by(
-            reminders.c.delivery).order_by(reminders.c.delivery)).all()
+        parts += con.execute(
+            select(reminders.c.delivery, func.count())
+            .group_by(reminders.c.delivery)
+            .order_by(reminders.c.delivery)
+        ).all()
         fingerprint = " ".join(str(tuple(p)) if not isinstance(p, date) else str(p) for p in parts)
-        last = con.execute(select(pipeline_runs.c.fingerprint).where(
-            pipeline_runs.c.pipeline == NAME, pipeline_runs.c.status == "ok"
-        ).order_by(pipeline_runs.c.finished_at.desc(), pipeline_runs.c.id.desc()).limit(1)).scalar()
+        last = con.execute(
+            select(pipeline_runs.c.fingerprint)
+            .where(pipeline_runs.c.pipeline == NAME, pipeline_runs.c.status == "ok")
+            .order_by(pipeline_runs.c.finished_at.desc(), pipeline_runs.c.id.desc())
+            .limit(1)
+        ).scalar()
     if fingerprint == last and not force:
         return None
     return run(engine, NAME, STEPS, fingerprint, today=today, timezone=timezone)

@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"tracker/mailer.py" = ["E501"]  # the email's HTML
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

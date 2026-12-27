@@ -1,4 +1,5 @@
 """What the nurse does: patient contact details and medication courses."""
+
 from __future__ import annotations
 
 from datetime import date, time, timedelta
@@ -21,12 +22,22 @@ def save_contact(engine: Engine, patient_id: int, name: str, email: str, consent
     if email and not valid_email(email):
         raise ValueError("That email address does not look right.")
     with engine.begin() as con:
-        con.execute(update(patients).where(patients.c.patient_id == patient_id).values(
-            name=name, email=email or None, consent=consent))
+        con.execute(
+            update(patients)
+            .where(patients.c.patient_id == patient_id)
+            .values(name=name, email=email or None, consent=consent)
+        )
 
 
-def add_course(engine: Engine, patient_id: int, medication: str, dose_time: time,
-               start: date, days: int, today: date) -> int:
+def add_course(
+    engine: Engine,
+    patient_id: int,
+    medication: str,
+    dose_time: time,
+    start: date,
+    days: int,
+    today: date,
+) -> int:
     medication = " ".join(medication.split())
     if not medication:
         raise ValueError("Enter the medication name.")
@@ -36,17 +47,32 @@ def add_course(engine: Engine, patient_id: int, medication: str, dose_time: time
     if end < today:
         raise ValueError("This course would already be over.")
     with engine.begin() as con:
-        same = con.execute(select(courses).where(
-            courses.c.patient_id == patient_id, courses.c.stopped.is_(False),
-            courses.c.dose_time == clock, courses.c.start_date <= end,
-            courses.c.end_date >= start)).all()
+        same = con.execute(
+            select(courses).where(
+                courses.c.patient_id == patient_id,
+                courses.c.stopped.is_(False),
+                courses.c.dose_time == clock,
+                courses.c.start_date <= end,
+                courses.c.end_date >= start,
+            )
+        ).all()
         if any((c.medication or "").lower() == medication.lower() for c in same):
-            raise ValueError(f"{medication} at {clock} is already set for some of these days. "
-                             "Stop that course first.")
-        return con.execute(insert(courses).values(
-            patient_id=patient_id, medication=medication, dose_time=clock, start_date=start,
-            end_date=end, source="nurse", stopped=False,
-            created_at=utc_now())).inserted_primary_key[0]
+            raise ValueError(
+                f"{medication} at {clock} is already set for some of these days. "
+                "Stop that course first."
+            )
+        return con.execute(
+            insert(courses).values(
+                patient_id=patient_id,
+                medication=medication,
+                dose_time=clock,
+                start_date=start,
+                end_date=end,
+                source="nurse",
+                stopped=False,
+                created_at=utc_now(),
+            )
+        ).inserted_primary_key[0]
 
 
 def stop_course(engine: Engine, course_id: int) -> None:
@@ -83,26 +109,38 @@ def overview(engine: Engine, today: date) -> pd.DataFrame:
     with engine.connect() as con:
         people = con.execute(select(patients).order_by(patients.c.patient_id)).all()
         all_courses = con.execute(select(courses).order_by(courses.c.id)).all()
-        todays = con.execute(select(silver_doses).where(silver_doses.c.due_date == today)
-                             .order_by(silver_doses.c.reminder_id)).all()
+        todays = con.execute(
+            select(silver_doses)
+            .where(silver_doses.c.due_date == today)
+            .order_by(silver_doses.c.reminder_id)
+        ).all()
     rows = []
     for p in people:
         mine = [c for c in all_courses if c.patient_id == p.patient_id]
         active = [c for c in mine if course_status(c, today) == "Active"]
         ids = {c.id for c in active}
         # A stopped course still counts today if its reminder already went out.
-        now = [r for r in todays if r.patient_id == p.patient_id
-               and (r.course_id in ids or r.response or r.delivery == "sent")]
+        now = [
+            r
+            for r in todays
+            if r.patient_id == p.patient_id
+            and (r.course_id in ids or r.response or r.delivery == "sent")
+        ]
         moods = [r.mood for r in now if r.mood]
-        rows.append({
-            "patient_id": p.patient_id, "name": p.name, "age": p.age, "risk": p.risk,
-            "diagnosis": p.diagnosis,
-            "medication": ", ".join(f"{c.medication} {c.dose_time}" for c in active),
-            "today": today_status(now, bool(active)),
-            "mood": moods[-1] if moods else None,
-            "course_ends": max((c.end_date for c in active), default=None),
-            "blockers": ", ".join(blockers(p, mine, today)),
-        })
+        rows.append(
+            {
+                "patient_id": p.patient_id,
+                "name": p.name,
+                "age": p.age,
+                "risk": p.risk,
+                "diagnosis": p.diagnosis,
+                "medication": ", ".join(f"{c.medication} {c.dose_time}" for c in active),
+                "today": today_status(now, bool(active)),
+                "mood": moods[-1] if moods else None,
+                "course_ends": max((c.end_date for c in active), default=None),
+                "blockers": ", ".join(blockers(p, mine, today)),
+            }
+        )
     return pd.DataFrame(rows)
 
 

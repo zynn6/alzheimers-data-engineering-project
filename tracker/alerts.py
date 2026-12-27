@@ -1,4 +1,5 @@
 """Tells the nurse by email about doses that need attention, once per dose."""
+
 from __future__ import annotations
 
 import logging
@@ -22,7 +23,8 @@ def reason(row, now_utc: datetime) -> str | None:
     if row.delivery == "sent" and now_utc >= row.sent_at + timedelta(hours=ALERT_AFTER_HOURS):
         return f"has not answered for {ALERT_AFTER_HOURS} hours"
     if row.delivery == "skipped" or (
-            row.delivery == "failed" and row.attempts >= MAX_SEND_ATTEMPTS):
+        row.delivery == "failed" and row.attempts >= MAX_SEND_ATTEMPTS
+    ):
         return "did not get the reminder, the email could not be sent in time"
     return None
 
@@ -36,11 +38,16 @@ def send_new(engine: Engine, settings: Settings, now_utc: datetime | None = None
     tries = func.coalesce(reminders.c.alert_attempts, 0)
     open_ones = (reminders.c.alerted_at.is_(None), tries < MAX_SEND_ATTEMPTS)
     with engine.connect() as con:
-        rows = con.execute(select(reminders, patients.c.name).join(
-            patients, patients.c.patient_id == reminders.c.patient_id
-        ).where(reminders.c.due_date >= since, *open_ones,
-                or_(reminders.c.response.is_(None), reminders.c.response != "taken")
-                ).order_by(reminders.c.due_date, reminders.c.dose_time)).all()
+        rows = con.execute(
+            select(reminders, patients.c.name)
+            .join(patients, patients.c.patient_id == reminders.c.patient_id)
+            .where(
+                reminders.c.due_date >= since,
+                *open_ones,
+                or_(reminders.c.response.is_(None), reminders.c.response != "taken"),
+            )
+            .order_by(reminders.c.due_date, reminders.c.dose_time)
+        ).all()
 
     ids, lines = [], []
     for row in rows:
@@ -48,13 +55,16 @@ def send_new(engine: Engine, settings: Settings, now_utc: datetime | None = None
         if not why:
             continue
         with engine.begin() as con:  # claim it, so two processes never both alert
-            claimed = con.execute(update(reminders).where(
-                reminders.c.id == row.id, *open_ones
-            ).values(alerted_at=now_utc, alert_attempts=tries + 1)).rowcount
+            claimed = con.execute(
+                update(reminders)
+                .where(reminders.c.id == row.id, *open_ones)
+                .values(alerted_at=now_utc, alert_attempts=tries + 1)
+            ).rowcount
         if claimed:
             ids.append(row.id)
-            lines.append(f"{row.name} {why}: {row.medication}, "
-                         f"{row.due_date:%d %b} at {row.dose_time}")
+            lines.append(
+                f"{row.name} {why}: {row.medication}, {row.due_date:%d %b} at {row.dose_time}"
+            )
     if not lines:
         return 0
     try:

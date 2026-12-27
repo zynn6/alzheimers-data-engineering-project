@@ -123,7 +123,7 @@ hospital file all ended in 2025, so each patient needs a new one.
 | `tracker/jobs.py` | Runs the timed work |
 | `tracker/mailer.py` | The email texts and SMTP |
 | `data/raw/` | The hospital file |
-| `scripts/` | The demo data, and the script version of the hospital file |
+| `scripts/` | Makes the demo data |
 | `tests/` | Tests for the rules and for every page |
 | `tracker/metrics.py`, `charts.py`, `report.py` | Numbers, graphs, weekly report |
 
@@ -142,7 +142,8 @@ hospital file all ended in 2025, so each patient needs a new one.
 | A timed job | Call it from `check` in `jobs.py` |
 | A setting | Add it to `Settings` and `load_settings` in `config.py` |
 
-Run the tests after a change: `pip install pytest`, then `python -m pytest`.
+After a change, run `pip install pytest ruff`, then `ruff format .`, `ruff check .` and
+`python -m pytest`.
 
 ## Data rules
 

@@ -1,4 +1,5 @@
 """What a patient sees after tapping the link in the email."""
+
 import streamlit as st
 
 from tracker import jobs, reminders, ui
@@ -47,8 +48,7 @@ if not row.response or st.session_state.get("change"):
 elif not row.mood:
     st.write(f"How did you feel {day}?" if day == "yesterday" else "How do you feel today?")
     for value, label in MOODS.items():
-        st.button(label, width="stretch", key=f"mood{value}", on_click=save,
-                  kwargs={"mood": value})
+        st.button(label, width="stretch", key=f"mood{value}", on_click=save, kwargs={"mood": value})
 else:
     st.success("Thank you. Your nurse can see your answers.")
     said = "You took" if row.response == "taken" else "You did not take"
@@ -56,6 +56,8 @@ else:
 
 if row.response and not st.session_state.get("change"):
     if row.response == "not_taken":
-        st.info("If you are not sure what to do about this dose, ask your nurse or caregiver "
-                "before you take it.")
+        st.info(
+            "If you are not sure what to do about this dose, ask your nurse or caregiver "
+            "before you take it."
+        )
     st.button("Change my answer", type="tertiary", on_click=change)

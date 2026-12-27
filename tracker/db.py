@@ -1,9 +1,26 @@
 """Tables and connection. SQLite by default, Postgres when DATABASE_URL is set."""
+
 from __future__ import annotations
 
 import pandas as pd
-from sqlalchemy import (Boolean, Column, Date, DateTime, Engine, Float, ForeignKey, Integer,
-                        MetaData, String, Table, Text, UniqueConstraint, create_engine, inspect, select)
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Engine,
+    Float,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    inspect,
+    select,
+)
 
 from .config import ROOT
 
@@ -11,7 +28,8 @@ meta = MetaData()
 
 # --- Pipeline -----------------------------------------------------------
 pipeline_runs = Table(
-    "pipeline_runs", meta,
+    "pipeline_runs",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("pipeline", String(40), nullable=False),
     Column("fingerprint", Text),  # state of the inputs, to skip runs with nothing new
@@ -23,7 +41,8 @@ pipeline_runs = Table(
     Column("error", Text),
 )
 pipeline_steps = Table(
-    "pipeline_steps", meta,
+    "pipeline_steps",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("run_id", ForeignKey("pipeline_runs.id"), nullable=False, index=True),
     Column("position", Integer, nullable=False),
@@ -35,7 +54,8 @@ pipeline_steps = Table(
     Column("detail", Text),
 )
 quality_issues = Table(
-    "quality_issues", meta,
+    "quality_issues",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("run_id", ForeignKey("pipeline_runs.id"), nullable=False, index=True),
     Column("patient_id", Integer),
@@ -47,14 +67,16 @@ quality_issues = Table(
 
 # --- Bronze: data exactly as it arrived, only ever added to -----------------
 bronze_patients = Table(
-    "bronze_patients", meta,
+    "bronze_patients",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("run_id", ForeignKey("pipeline_runs.id"), nullable=False, index=True),
     Column("line", Integer, nullable=False),
     Column("content", Text, nullable=False),  # the row as JSON
 )
 bronze_answers = Table(
-    "bronze_answers", meta,
+    "bronze_answers",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("reminder_id", Integer, nullable=False, index=True),
     Column("response", String(20)),  # taken or not_taken
@@ -64,7 +86,8 @@ bronze_answers = Table(
 
 # --- Care: clean patients and courses, and the reminders being sent ---------
 patients = Table(
-    "patients", meta,
+    "patients",
+    meta,
     Column("patient_id", Integer, primary_key=True, autoincrement=False),
     Column("name", String(200), nullable=False),
     Column("age", Integer),
@@ -75,7 +98,8 @@ patients = Table(
     Column("email", String(254)),
 )
 courses = Table(
-    "courses", meta,
+    "courses",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("patient_id", ForeignKey("patients.patient_id"), nullable=False, index=True),
     Column("medication", String(100)),
@@ -87,7 +111,8 @@ courses = Table(
     Column("created_at", DateTime, nullable=False),
 )
 reminders = Table(
-    "reminders", meta,
+    "reminders",
+    meta,
     Column("id", Integer, primary_key=True),
     Column("course_id", ForeignKey("courses.id"), nullable=False),
     Column("patient_id", ForeignKey("patients.patient_id"), nullable=False, index=True),
@@ -112,7 +137,8 @@ reminders = Table(
 
 # --- Silver and gold: rebuilt by pipelines/doses.py, never edited by hand ----
 silver_doses = Table(
-    "silver_doses", meta,
+    "silver_doses",
+    meta,
     Column("reminder_id", Integer, primary_key=True, autoincrement=False),
     Column("patient_id", Integer, nullable=False, index=True),
     Column("course_id", Integer, nullable=False),
@@ -125,12 +151,26 @@ silver_doses = Table(
     Column("outcome", String(30), nullable=False),
 )
 gold_patient_days = Table(
-    "gold_patient_days", meta,
+    "gold_patient_days",
+    meta,
     Column("patient_id", Integer, primary_key=True, autoincrement=False),
     Column("day", Date, primary_key=True),
-    *(Column(name, Integer, nullable=False) for name in (
-        "taken", "not_taken", "no_answer", "waiting", "not_reached", "not_sent",
-        "mood_1", "mood_2", "mood_3", "mood_4", "mood_5")),
+    *(
+        Column(name, Integer, nullable=False)
+        for name in (
+            "taken",
+            "not_taken",
+            "no_answer",
+            "waiting",
+            "not_reached",
+            "not_sent",
+            "mood_1",
+            "mood_2",
+            "mood_3",
+            "mood_4",
+            "mood_5",
+        )
+    ),
 )
 
 
@@ -141,10 +181,11 @@ def make_engine(url: str = "") -> Engine:
         url = f"sqlite:///{folder / 'tracker.db'}"
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
-            url = "postgresql+psycopg://" + url[len(prefix):]
+            url = "postgresql+psycopg://" + url[len(prefix) :]
     args = {"timeout": 30} if url.startswith("sqlite") else {}
-    engine = create_engine(url, pool_pre_ping=True, connect_args=args,
-                           hide_parameters=True)  # keep patient data out of error logs
+    engine = create_engine(
+        url, pool_pre_ping=True, connect_args=args, hide_parameters=True
+    )  # keep patient data out of error logs
     meta.create_all(engine)
     _add_new_columns(engine)
     return engine

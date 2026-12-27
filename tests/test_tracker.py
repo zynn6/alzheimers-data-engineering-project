@@ -7,8 +7,19 @@ from sqlalchemy import insert, select, update
 
 from tracker import alerts, care, jobs, mailer, metrics, reminders, report
 from tracker.config import Settings
-from tracker.db import (bronze_answers, bronze_patients, courses, gold_patient_days, make_engine,
-                        patients, pipeline_runs, pipeline_steps, quality_issues, silver_doses, table)
+from tracker.db import (
+    bronze_answers,
+    bronze_patients,
+    courses,
+    gold_patient_days,
+    make_engine,
+    patients,
+    pipeline_runs,
+    pipeline_steps,
+    quality_issues,
+    silver_doses,
+    table,
+)
 from tracker.db import reminders as rem
 from tracker.pipelines import doses
 from tracker.pipelines import patients as hospital_file
@@ -22,9 +33,18 @@ def at(hour, minute=0, day=10):
 
 
 def config(**changes):
-    values = dict(app_url="https://app.test", timezone="UTC", database_url="", smtp_host="smtp.test",
-                  smtp_port=587, smtp_user="", smtp_password="", smtp_from="app@app.test", nurse_email="nurse@app.test",
-                  nurse_password="secret")
+    values = dict(
+        app_url="https://app.test",
+        timezone="UTC",
+        database_url="",
+        smtp_host="smtp.test",
+        smtp_port=587,
+        smtp_user="",
+        smtp_password="",
+        smtp_from="app@app.test",
+        nurse_email="nurse@app.test",
+        nurse_password="secret",
+    )
     return Settings(**{**values, **changes})
 
 
@@ -66,6 +86,7 @@ def write(tmp_path, *lines):
 
 # --- Pipeline ---
 
+
 def test_source_file_becomes_one_row_per_patient(engine):
     df = table(engine, patients).set_index("patient_id")
     assert len(df) == 34
@@ -106,11 +127,13 @@ def test_failed_run_is_recorded_and_changes_nothing(engine, tmp_path):
 
 
 def test_messy_values(tmp_path):
-    path = write(tmp_path,
-                 "x1,Bad Id,50,None,A,08:00,2025-01-01,2025-02-01,Low,True,",
-                 "1, Ana  Bo ,150,ALZHEIMER,A,25:99,2025-03-01,2025-02-01,high,True,not-an-email",
-                 "2,Cy Do,60,alzheimer,A,08:00,2025-01-01,2025-02-01,Low,True,CY@Example.com",
-                 "2,Cy Do,60,alzheimer,A,08:00,2025-01-01,2025-02-01,Low,False,")
+    path = write(
+        tmp_path,
+        "x1,Bad Id,50,None,A,08:00,2025-01-01,2025-02-01,Low,True,",
+        "1, Ana  Bo ,150,ALZHEIMER,A,25:99,2025-03-01,2025-02-01,high,True,not-an-email",
+        "2,Cy Do,60,alzheimer,A,08:00,2025-01-01,2025-02-01,Low,True,CY@Example.com",
+        "2,Cy Do,60,alzheimer,A,08:00,2025-01-01,2025-02-01,Low,False,",
+    )
     df, ctx = hospital_file.clean(path)
     one, two = df.set_index("patient_id").loc[1], df.set_index("patient_id").loc[2]
     assert one["name"] == "Ana Bo" and one["diagnosis"] == "Alzheimer" and one["risk"] == "High"
@@ -127,6 +150,7 @@ def test_raw_rows_are_kept_untouched(engine):
 
 
 # --- Daily answers pipeline ---
+
 
 def test_answers_flow_from_bronze_to_gold(engine, course, outbox):
     reminders.send_due(engine, config(), at(8))
@@ -145,10 +169,14 @@ def test_bad_answers_stop_at_validation(engine, course, outbox):
     reminders.send_due(engine, config(), at(8))
     key = rows(engine)[0].id
     with engine.begin() as con:
-        con.execute(insert(bronze_answers), [
-            {"reminder_id": 999, "response": "taken", "received_at": at(9)},
-            {"reminder_id": key, "response": "maybe", "received_at": at(9)},
-            {"reminder_id": key, "response": "taken", "received_at": at(9, 0, 20)}])
+        con.execute(
+            insert(bronze_answers),
+            [
+                {"reminder_id": 999, "response": "taken", "received_at": at(9)},
+                {"reminder_id": key, "response": "maybe", "received_at": at(9)},
+                {"reminder_id": key, "response": "taken", "received_at": at(9, 0, 20)},
+            ],
+        )
     run_id = doses.refresh(engine, DAY, "UTC")
     assert table(engine, silver_doses)["outcome"].tolist() == ["Waiting for answer"]
     assert (table(engine, quality_issues)["run_id"] == run_id).sum() == 3
@@ -165,6 +193,7 @@ def test_pipeline_runs_only_when_something_changed(engine, course, outbox):
 
 
 # --- Reminders ---
+
 
 def test_reminder_goes_out_once_a_day_for_the_length_of_the_course(engine, course, outbox):
     assert reminders.send_due(engine, config(), at(7, 59)) == {}
@@ -187,8 +216,9 @@ def test_time_zone_is_respected(engine, course, outbox):
     assert reminders.send_due(engine, amman, at(5)) == {"sent": 1}
 
 
-@pytest.mark.parametrize("change", [
-    {"consent": False}, {"consent": None}, {"email": None}, {"diagnosis": "Diabetes"}])
+@pytest.mark.parametrize(
+    "change", [{"consent": False}, {"consent": None}, {"email": None}, {"diagnosis": "Diabetes"}]
+)
 def test_nobody_is_emailed_without_consent_address_and_diagnosis(engine, course, outbox, change):
     with engine.begin() as con:
         con.execute(update(patients).where(patients.c.patient_id == 101).values(**change))
@@ -222,7 +252,10 @@ def test_course_stopped_while_reminders_are_going_out(engine, course, outbox, mo
 
 def test_late_reminders_are_recorded_but_not_sent(engine, course, outbox):
     reminders.send_due(engine, config(), at(12, 0, 11))
-    assert [(r.due_date.day, r.delivery) for r in rows(engine)] == [(10, "skipped"), (11, "skipped")]
+    assert [(r.due_date.day, r.delivery) for r in rows(engine)] == [
+        (10, "skipped"),
+        (11, "skipped"),
+    ]
     assert outbox == []
 
 
@@ -248,6 +281,7 @@ def test_two_processes_send_one_email(engine, course, outbox):
 def test_failed_sends_are_retried_three_times(engine, course, monkeypatch):
     def refuse(settings, msg):
         raise smtplib.SMTPRecipientsRefused({"ahmad@example.com": (550, b"no")})
+
     monkeypatch.setattr(mailer, "send", refuse)
     for minute in range(6):
         reminders.send_due(engine, config(), at(8, minute))
@@ -271,6 +305,7 @@ def test_send_now_is_not_repeated_at_the_dose_time(engine, course, outbox):
 
 # --- Answers ---
 
+
 def test_answers_reach_the_nurse_and_can_be_corrected(engine, course, outbox):
     reminders.send_due(engine, config(), at(8))
     token = rows(engine)[0].token
@@ -278,6 +313,7 @@ def test_answers_reach_the_nurse_and_can_be_corrected(engine, course, outbox):
     def status():
         doses.refresh(engine, DAY, "UTC")
         return care.overview(engine, DAY).set_index("patient_id").loc[101]
+
     assert status()["today"] == "Waiting for answer"
     assert reminders.answer(engine, token, DAY, response="not_taken")
     assert status()["today"] == "Not taken"
@@ -298,6 +334,7 @@ def test_links_close_after_the_next_day(engine, course, outbox):
 
 # --- Courses ---
 
+
 def test_course_rules(engine, course):
     with pytest.raises(ValueError, match="already set"):
         care.add_course(engine, 101, "donepezil", time(8), DAY, 10, DAY)
@@ -310,20 +347,36 @@ def test_course_rules(engine, course):
 
 # --- Graphs ---
 
+
 def test_cooperation_groups(engine):
     def add(pid, *states):
         with engine.begin() as con:
-            cid = con.execute(insert(courses).values(
-                patient_id=pid, source="nurse", stopped=False, created_at=at(1)
-            )).inserted_primary_key[0]
+            cid = con.execute(
+                insert(courses).values(
+                    patient_id=pid, source="nurse", stopped=False, created_at=at(1)
+                )
+            ).inserted_primary_key[0]
             for n, (delivery, response) in enumerate(states):
-                key = con.execute(insert(rem).values(
-                    course_id=cid, patient_id=pid, medication="A", due_date=date(2026, 3, 10 - n),
-                    dose_time="08:00", token=f"{pid}-{n}", delivery=delivery, attempts=1,
-                    response=response)).inserted_primary_key[0]
+                key = con.execute(
+                    insert(rem).values(
+                        course_id=cid,
+                        patient_id=pid,
+                        medication="A",
+                        due_date=date(2026, 3, 10 - n),
+                        dose_time="08:00",
+                        token=f"{pid}-{n}",
+                        delivery=delivery,
+                        attempts=1,
+                        response=response,
+                    )
+                ).inserted_primary_key[0]
                 if response:
-                    con.execute(insert(bronze_answers).values(
-                        reminder_id=key, response=response, received_at=at(9, 0, 10 - n)))
+                    con.execute(
+                        insert(bronze_answers).values(
+                            reminder_id=key, response=response, received_at=at(9, 0, 10 - n)
+                        )
+                    )
+
     yes, no, silent = ("sent", "taken"), ("sent", "not_taken"), ("sent", None)
     add(101, silent, yes, yes, yes, yes, no)  # today's silence is not held against them: 4 of 5
     add(102, yes, no, silent)
@@ -333,11 +386,15 @@ def test_cooperation_groups(engine):
     df = metrics.patient_days(engine, date(2026, 3, 1), DAY)
     people = metrics.by_patient(df).set_index("patient_id")
     assert people["group"].to_dict() == {
-        101: "Cooperating", 102: "Partly cooperating", 104: "Not cooperating"}
+        101: "Cooperating",
+        102: "Partly cooperating",
+        104: "Not cooperating",
+    }
     assert people.at[101, "share"] == pytest.approx(0.8)
 
 
 # --- Scheduler ---
+
 
 def test_next_due_is_the_exact_time_the_nurse_set(engine, course):
     assert reminders.next_due(engine, config(), at(7)) == at(8)
@@ -350,8 +407,9 @@ def test_scheduler_waits_for_the_dose_time_then_stops(engine, course, outbox, mo
     clock = [datetime(2026, 3, 10, 7, 20, 13)]
     sent_at = []
     monkeypatch.setattr(jobs, "utc_now", lambda: clock[0])
-    monkeypatch.setattr(jobs.time, "sleep",
-                        lambda s: clock.__setitem__(0, clock[0] + timedelta(seconds=s)))
+    monkeypatch.setattr(
+        jobs.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + timedelta(seconds=s))
+    )
     monkeypatch.setattr(mailer, "send", lambda settings, msg: sent_at.append(clock[0]))
     jobs.run_for(engine, config(), 100)
     assert sent_at == [at(8)]
@@ -365,15 +423,18 @@ def test_scheduler_stays_to_retry_a_failed_email(engine, course, monkeypatch):
         tries.append(clock[0])
         if len(tries) == 1:
             raise OSError
+
     monkeypatch.setattr(jobs, "utc_now", lambda: clock[0])
-    monkeypatch.setattr(jobs.time, "sleep",
-                        lambda s: clock.__setitem__(0, clock[0] + timedelta(seconds=s)))
+    monkeypatch.setattr(
+        jobs.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + timedelta(seconds=s))
+    )
     monkeypatch.setattr(mailer, "send", fail_once)
     jobs.run_for(engine, config(), 0)
     assert tries == [at(8), at(8, 1)]
 
 
 # --- Nurse alerts ---
+
 
 def test_nurse_is_told_once_about_a_refused_dose(engine, course, outbox):
     reminders.send_due(engine, config(), at(8))
@@ -404,6 +465,7 @@ def test_failed_alert_is_retried_three_times(engine, course, outbox, monkeypatch
     def refuse(settings, msg):
         tries.append(1)
         raise OSError
+
     monkeypatch.setattr(mailer, "send", refuse)
     for minute in range(6):
         assert alerts.send_new(engine, config(), at(11, minute)) == 0
@@ -411,6 +473,7 @@ def test_failed_alert_is_retried_three_times(engine, course, outbox, monkeypatch
 
 
 # --- Weekly report ---
+
 
 def test_weekly_report_counts_every_outcome(engine, course, outbox):
     reminders.send_due(engine, config(), at(8))
