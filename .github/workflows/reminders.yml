@@ -1,0 +1,41 @@
+# Sends reminders even when nobody has the app open.
+#
+# GitHub often starts scheduled runs late. Each run therefore stays for the doses
+# due in the next 100 minutes and sends each at its exact time, which covers a
+# start up to 40 minutes late. It does nothing until the DATABASE_URL secret exists.
+name: Reminders
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      APP_URL: ${{ secrets.APP_URL }}
+      APP_TIMEZONE: ${{ secrets.APP_TIMEZONE }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      NURSE_EMAIL: ${{ secrets.NURSE_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.DATABASE_URL != ''
+      - uses: actions/setup-python@v5
+        if: env.DATABASE_URL != ''
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+        if: env.DATABASE_URL != ''
+      - run: python -m tracker.jobs --wait 100
+        if: env.DATABASE_URL != ''
