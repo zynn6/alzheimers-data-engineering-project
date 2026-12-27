@@ -1,4 +1,4 @@
-"""Settings, read from Streamlit secrets first and environment variables second."""
+"""Settings, read from Streamlit secrets first, then environment variables."""
 
 from __future__ import annotations
 
@@ -28,8 +28,9 @@ def setting(name: str, default: str = "") -> str:
     try:
         import streamlit as st
 
-        if name in st.secrets:
-            return str(st.secrets[name]).strip()
+        value = str(st.secrets.get(name, "")).strip()
+        if value:
+            return value
     except Exception:  # no secrets file: fall through to the environment
         pass
     return os.environ.get(name, default).strip()

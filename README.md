@@ -55,27 +55,70 @@ Both pipelines run through `tracker/pipelines/runner.py`, which records each ste
 row counts and every data problem. The Data pipelines page shows all of it. A failed
 step stops the run before anything is loaded.
 
-## Run it
+## Run it on your computer
 
-```bash
-pip install -r requirements.txt
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then fill it in
-streamlit run app.py
+You need [Python](https://www.python.org/downloads/) 3.11 or newer.
+
+**1. Get the code.** On the GitHub page choose **Code**, then **Download ZIP**, and
+extract it. (Or use `git clone`.)
+
+**2. Open a terminal in the folder that contains `app.py`.** On Windows, open that
+folder in File Explorer, click the address bar, type `cmd` and press Enter. The ZIP can
+extract into a folder inside a folder, so check that you can see `app.py`.
+
+**3. Install and make your settings file.**
+
+Windows:
+
+```bat
+python -m pip install -r requirements.txt
+copy .streamlit\secrets.toml.example .streamlit\secrets.toml
+notepad .streamlit\secrets.toml
 ```
 
-Set `NURSE_PASSWORD` first: the nurse pages stay locked without it. Everything
-else is optional for a first look. Without the SMTP settings no email is sent,
-and the Reminders page has links that open the check-in page a patient would see.
-
-To see the app full of invented answers:
+Mac or Linux:
 
 ```bash
-python scripts/seed_demo.py
-NURSE_PASSWORD=demo DATABASE_URL=sqlite:///data/demo.db streamlit run app.py
+python3 -m pip install -r requirements.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml
+nano .streamlit/secrets.toml
 ```
 
-(A `DATABASE_URL` in `secrets.toml` wins over the one on the command line, so leave
-it out of that file while you try the demo.)
+Type a password between the quotes of `NURSE_PASSWORD` and save. The rest can wait.
+
+**4. Start the app.** On Mac or Linux, write `python3` instead of `python`.
+
+```
+python -m streamlit run app.py
+```
+
+It opens at http://localhost:8501. Press Ctrl+C in the terminal to stop it. Without the
+SMTP settings no email is sent, and the Reminders page has links that open the check-in
+page a patient would see.
+
+| If you see | Do this |
+|---|---|
+| `Could not open requirements file` | The terminal is in the wrong folder. Go back to step 2 |
+| `'streamlit' is not recognized` | Start it with `python -m streamlit`, as in step 4 |
+| `'python' is not recognized` | Use `py` instead of `python` |
+| "The app is locked" | Set `NURSE_PASSWORD` in `.streamlit/secrets.toml`, then start the app again |
+
+### See it full of invented answers
+
+Leave `DATABASE_URL` empty in `secrets.toml`, then on Windows (Command Prompt):
+
+```bat
+python scripts\seed_demo.py
+set DATABASE_URL=sqlite:///data/demo.db
+python -m streamlit run app.py
+```
+
+On Mac or Linux:
+
+```bash
+python3 scripts/seed_demo.py
+DATABASE_URL=sqlite:///data/demo.db python3 -m streamlit run app.py
+```
 
 ## Start a patient's reminders
 

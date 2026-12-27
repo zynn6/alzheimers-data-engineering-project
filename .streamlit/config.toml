@@ -7,3 +7,6 @@ textColor = "#191919"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+showEmailPrompt = false
