@@ -6,8 +6,6 @@ A Streamlit app that cleans the hospital's patient file and lets a nurse follow
 Alzheimer's patients day by day. Patients get an email at their medication time,
 answer whether they took it and how they feel, and the nurse sees the answers.
 
-![The Today page lists each patient with today's dose, answer and feeling](docs/images/today.png)
-
 | Page | What it is for |
 |---|---|
 | Today | Every patient's dose, answer and feeling for the day |
@@ -16,25 +14,6 @@ answer whether they took it and how they feel, and the nurse sees the answers.
 | Weekly report | One line per patient, with a download for Excel |
 | Reminders | Who gets emails, why someone does not, and what was sent |
 | Data pipelines | Each cleaning step, its row counts and the problems it found |
-
-The screenshots show invented answers from `scripts/seed_demo.py`.
-
-<details>
-<summary>More screenshots</summary>
-
-What a patient sees after tapping the link in the email:
-
-![Check-in page on a phone, in three steps](docs/images/check-in.png)
-
-Graphs:
-
-![Graphs page](docs/images/graphs.png)
-
-Data pipelines:
-
-![Data pipelines page](docs/images/pipelines.png)
-
-</details>
 
 ## How the data flows
 
@@ -57,56 +36,57 @@ step stops the run before anything is loaded.
 
 ## Run it on your computer
 
-You need [Python](https://www.python.org/downloads/) 3.11 or newer.
+You need [Python](https://www.python.org/downloads/) 3.11 or newer. The tests also run on
+Windows and on Python 3.15. These steps are for Windows; the Mac and Linux commands are below.
 
-**1. Get the code.** On the GitHub page choose **Code**, then **Download ZIP**, and
-extract it. (Or use `git clone`.)
+### Get the code
 
-**2. Open a terminal in the folder that contains `app.py`.** On Windows, open that
-folder in File Explorer, click the address bar, type `cmd` and press Enter. The ZIP can
-extract into a folder inside a folder, so check that you can see `app.py`.
+1. At the top of [the repo page](https://github.com/zynn6/alzheimers-data-engineering-project),
+   press the green **Code** button, then **Download ZIP**.
+2. In Downloads, right-click the ZIP and choose **Extract All**.
+3. Open the extracted folders until you see `app.py`.
 
-**3. Install and make your settings file.**
+### Open a command window there
 
-Windows:
+4. Click the address bar at the top of that folder window, type `cmd` and press Enter.
+   The new window should show that folder's path, not just `C:\Users\you>`.
 
-```bat
-python -m pip install -r requirements.txt
-copy .streamlit\secrets.toml.example .streamlit\secrets.toml
-notepad .streamlit\secrets.toml
-```
+### Install and set the password
 
-Mac or Linux:
+5. Install what the app needs. This can take a few minutes:
 
-```bash
-python3 -m pip install -r requirements.txt
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-nano .streamlit/secrets.toml
-```
+   ```bat
+   python -m pip install -r requirements.txt
+   ```
 
-Type a password between the quotes of `NURSE_PASSWORD` and save. The rest can wait.
+6. Create your settings file and open it:
 
-**4. Start the app.** On Mac or Linux, write `python3` instead of `python`.
+   ```bat
+   copy .streamlit\secrets.toml.example .streamlit\secrets.toml
+   notepad .streamlit\secrets.toml
+   ```
 
-```
-python -m streamlit run app.py
-```
+7. Type a nurse password between the quotes after `NURSE_PASSWORD =`, then save and close
+   Notepad. You can leave the mailbox (the `SMTP` lines) for later, but no emails go out
+   until it is set.
 
-It opens at http://localhost:8501. Press Ctrl+C in the terminal to stop it. Without the
-SMTP settings no email is sent, and the Reminders page has links that open the check-in
-page a patient would see.
+### Start it
 
-| If you see | Do this |
-|---|---|
-| `Could not open requirements file` | The terminal is in the wrong folder. Go back to step 2 |
-| `'streamlit' is not recognized` | Start it with `python -m streamlit`, as in step 4 |
-| `'python' is not recognized` | Use `py` instead of `python` |
-| "The app is locked" | Set `NURSE_PASSWORD` in `.streamlit/secrets.toml`, then start the app again |
+8. Start the app:
 
-### See it full of invented answers
+   ```bat
+   python -m streamlit run app.py
+   ```
 
-This uses a separate database, so your own data stays as it is. Keep the `DATABASE_URL`
-line in `secrets.toml` commented out. On Windows (Command Prompt):
+9. Your browser should open the app. If it doesn't, go to http://localhost:8501. Sign in
+   with your nurse password.
+
+Keep the command window open while you use the app, and press Ctrl+C in it to stop.
+
+### See it with invented answers
+
+The graphs stay empty until patients answer. To see them filled with invented answers, press
+Ctrl+C to stop the app, then run these in the same window:
 
 ```bat
 python scripts\seed_demo.py
@@ -114,12 +94,35 @@ set DATABASE_URL=sqlite:///data/demo.db
 python -m streamlit run app.py
 ```
 
-On Mac or Linux:
+The invented answers are kept in a separate database. To go back to your own data, close
+that command window and start again from step 4, skipping steps 5 to 7.
+
+### Mac and Linux
+
+Open a terminal in the folder that contains `app.py`:
+
+```bash
+python3 -m pip install -r requirements.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml
+nano .streamlit/secrets.toml          # set NURSE_PASSWORD
+python3 -m streamlit run app.py
+```
+
+With invented answers:
 
 ```bash
 python3 scripts/seed_demo.py
 DATABASE_URL=sqlite:///data/demo.db python3 -m streamlit run app.py
 ```
+
+### If something goes wrong
+
+| If you see | Do this |
+|---|---|
+| `Could not open requirements file` | The command window is in the wrong folder. Go back to step 3 |
+| `'streamlit' is not recognized` | Start the app with `python -m streamlit`, as in step 8 |
+| `'python' is not recognized` | Use `py` instead of `python` |
+| "The app is locked" | Set `NURSE_PASSWORD` as in step 7, then start the app again |
 
 ## Start a patient's reminders
 
