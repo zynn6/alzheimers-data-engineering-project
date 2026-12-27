@@ -17,10 +17,16 @@ answer whether they took it and how they feel, and the nurse sees the answers.
 
 ## Try the demo
 
-`demo/demo.html` shows every page without installing anything. Download the repo, then
-double-click the file to open it in your browser. You can click through the nurse's pages
-and a patient's email and check-in. It is a set of captured pages with invented answers, so
-typing and saving do not work there, and it does not change when the app does.
+`demo/demo.html` lets you try the main pages without installing anything. Download the repo,
+then double-click the file to open it in your browser. For example:
+
+1. Press **Sign in**, open a patient, and start or stop a medication course.
+2. Press **Patient** at the top, open an email and answer it.
+3. Go back to **Nurse** to see the answer on the Today and Graphs pages.
+
+It is a stand-in for the app with invented data: no email is sent, and everything starts over
+when you refresh the page. It has its own copy of the app's rules, so a change to the app has
+to be made there too.
 
 ## How the data flows
 
@@ -177,7 +183,7 @@ hospital file all ended in 2025, so each patient needs a new one.
 | `tracker/jobs.py` | Runs the timed work |
 | `tracker/mailer.py` | The email texts and SMTP |
 | `data/raw/` | The hospital file |
-| `demo/` | A click-through demo in one HTML file |
+| `demo/` | A working demo in one HTML file |
 | `scripts/` | Makes the demo data |
 | `tests/` | Tests for the rules and for every page |
 | `tracker/metrics.py`, `charts.py`, `report.py` | Numbers, graphs, weekly report |
