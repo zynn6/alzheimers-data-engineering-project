@@ -105,7 +105,8 @@ page a patient would see.
 
 ### See it full of invented answers
 
-Leave `DATABASE_URL` empty in `secrets.toml`, then on Windows (Command Prompt):
+This uses a separate database, so your own data stays as it is. Keep the `DATABASE_URL`
+line in `secrets.toml` commented out. On Windows (Command Prompt):
 
 ```bat
 python scripts\seed_demo.py
