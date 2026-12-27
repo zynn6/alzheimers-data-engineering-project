@@ -2,7 +2,10 @@
 import streamlit as st
 
 from tracker import jobs, reminders, ui
-from tracker.metrics import MOODS
+from tracker.metrics import MOOD_NAMES
+
+FACES = {5: "😄", 4: "🙂", 3: "😐", 2: "🙁", 1: "😢"}
+MOODS = {n: f"{FACES[n]} {name}" for n, name in MOOD_NAMES.items()}
 
 st.html("""<style>
 .stButton button {min-height: 4.5rem;}

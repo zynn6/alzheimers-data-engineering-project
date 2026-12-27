@@ -5,7 +5,7 @@ from tracker import auth, ui
 
 token = st.query_params.get("checkin")
 st.set_page_config(page_title="Daily check-in" if token else "Alzheimer's care tracker",
-                   page_icon="💊", layout="centered" if token else "wide")
+                   page_icon=":material/medication:", layout="centered" if token else "wide")
 
 ui.get_engine()
 ui.start_reminder_loop()

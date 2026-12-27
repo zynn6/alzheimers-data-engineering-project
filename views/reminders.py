@@ -31,7 +31,7 @@ if st.button("Check for due reminders now"):
 st.subheader("Alzheimer's patients")
 ready = care.overview(engine, today)
 ready = ready[ready["diagnosis"] == care.ALZHEIMER]
-ready["blockers"] = ready["blockers"].replace("", "✅ On")
+ready["blockers"] = ready["blockers"].replace("", "On")
 st.dataframe(ready, hide_index=True, width="stretch",
              column_order=["name", "medication", "course_ends", "blockers"],
              column_config={"name": "Patient", "medication": "Medication today",
@@ -46,7 +46,7 @@ if log.empty:
     st.write("None yet.")
 else:
     log["delivery"] = log["delivery"].map(ui.DELIVERY)
-    log["response"] = log["response"].map({"taken": "✅ Taken", "not_taken": "❌ Not taken"}).fillna("")
+    log["response"] = log["response"].map({"taken": "Taken", "not_taken": "Not taken"}).fillna("")
     log["link"] = settings.app_url + "/?checkin=" + log["token"]
     st.dataframe(log, hide_index=True, width="stretch",
                  column_order=["due_date", "dose_time", "name", "medication", "delivery", "response",

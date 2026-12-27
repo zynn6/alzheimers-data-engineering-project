@@ -59,7 +59,7 @@ for tile, label, value in zip(
 st.subheader("Steps")
 steps = table(engine, pipeline_steps)
 steps = steps[steps["run_id"] == run["id"]].copy()
-steps["status"] = steps["status"].map({"ok": "✅ Done", "failed": "❌ Failed", "not run": "➖ Not run"})
+steps["status"] = steps["status"].map({"ok": "Done", "failed": "Failed", "not run": "Not run"})
 st.dataframe(steps, hide_index=True, width="stretch",
              column_order=["position", "name", "status", "rows_in", "rows_out", "detail"],
              column_config={"position": "Step", "name": "Name", "status": "Result",

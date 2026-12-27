@@ -1,7 +1,7 @@
 import streamlit as st
 
 from tracker import care, ui
-from tracker.metrics import MOODS
+from tracker.metrics import MOOD_NAMES
 
 engine, today = ui.get_engine(), ui.today()
 st.title("Today")
@@ -22,8 +22,7 @@ if not df["medication"].astype(bool).any():
     st.info("No patient here has a course running today. The courses in the hospital file ended in "
             "2025, so open a patient and set a new course to start their reminders.")
 
-view = df.assign(today=df["today"].map(lambda s: f"{ui.OUTCOME_ICONS[s]} {s}"),
-                 mood=df["mood"].map(lambda m: MOODS.get(m, "")),
+view = df.assign(mood=df["mood"].map(lambda m: MOOD_NAMES.get(m, "")),
                  blockers=df["blockers"].replace("", "On"))
 picked = st.dataframe(
     view, hide_index=True, on_select="rerun", selection_mode="single-row", width="stretch",

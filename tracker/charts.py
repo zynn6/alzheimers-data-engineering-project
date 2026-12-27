@@ -4,7 +4,7 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
-from .metrics import COUNTED, GROUPS, MOODS, average_mood
+from .metrics import COUNTED, GROUPS, MOOD_NAMES, average_mood
 from .pipelines.doses import MOOD_COLUMNS, OUTCOME_COLUMNS
 
 BLUE, ORANGE, GRAY = "#257de0", "#f47230", "#9c9c9c"
@@ -38,8 +38,8 @@ def cooperation(per_patient: pd.DataFrame):
 
 
 def moods(df: pd.DataFrame):
-    labels = list(MOODS.values())
-    counts = pd.DataFrame({"mood": labels, "count": [df[MOOD_COLUMNS[n]].sum() for n in MOODS]})
+    labels = list(MOOD_NAMES.values())
+    counts = pd.DataFrame({"mood": labels, "count": [df[MOOD_COLUMNS[n]].sum() for n in MOOD_NAMES]})
     return _count_bars(counts, "mood", labels, "Answers")
 
 
@@ -68,7 +68,7 @@ def mood_trend(df: pd.DataFrame):
     data["mean"], data["count"] = average_mood(data), data[list(MOOD_COLUMNS.values())].sum(axis=1)
     data = data[data["count"] > 0]
     data["day"] = pd.to_datetime(data["day"]).dt.strftime("%Y-%m-%d")
-    words = "{" + ",".join(f"'{k}':'{v}'" for k, v in MOODS.items()) + "}[datum.value]"
+    words = "{" + ",".join(f"'{k}':'{v}'" for k, v in MOOD_NAMES.items()) + "}[datum.value]"
     base = alt.Chart(data).encode(
         x=alt.X("day:T", title=None, scale=alt.Scale(padding=16), axis=alt.Axis(format="%d %b", grid=False,
                                                     tickCount=min(len(data), 8), labelOverlap=True)),

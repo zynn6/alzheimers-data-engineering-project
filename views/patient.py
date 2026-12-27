@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from tracker import care, jobs, reminders, ui
 from tracker.db import courses, patients, silver_doses, table
-from tracker.metrics import MOODS
+from tracker.metrics import MOOD_NAMES
 
 engine, today = ui.get_engine(), ui.today()
 st.title("Patient")
@@ -104,11 +104,10 @@ log = log[log["patient_id"] == pid].sort_values(["due_date", "dose_time"], ascen
 if log.empty:
     st.write("No reminders yet.")
 else:
-    log["answer"] = log["outcome"].map(ui.OUTCOME_ICONS) + " " + log["outcome"]
-    log["feeling"] = log["mood"].map(MOODS).fillna("")
+    log["feeling"] = log["mood"].map(MOOD_NAMES).fillna("")
     log["email"] = log["delivery"].map(ui.DELIVERY)
     st.dataframe(log, hide_index=True, width="stretch",
-                 column_order=["due_date", "medication", "dose_time", "answer", "feeling", "email"],
+                 column_order=["due_date", "medication", "dose_time", "outcome", "feeling", "email"],
                  column_config={"due_date": st.column_config.DateColumn("Day"),
                                 "medication": "Medication", "dose_time": "Time",
-                                "answer": "Answer", "feeling": "Feeling", "email": "Email"})
+                                "outcome": "Answer", "feeling": "Feeling", "email": "Email"})

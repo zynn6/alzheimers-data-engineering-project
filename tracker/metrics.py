@@ -10,7 +10,7 @@ from .config import COOPERATING_FROM
 from .db import frame, gold_patient_days, patients
 from .pipelines.doses import MOOD_COLUMNS, NO_ANSWER, NOT_TAKEN, OUTCOME_COLUMNS, TAKEN
 
-MOODS = {5: "😄 Very good", 4: "🙂 Good", 3: "😐 Okay", 2: "🙁 Bad", 1: "😢 Very bad"}
+MOOD_NAMES = {5: "Very good", 4: "Good", 3: "Okay", 2: "Bad", 1: "Very bad"}
 GROUPS = ["Cooperating", "Partly cooperating", "Not cooperating"]
 # Outcomes that count for or against a patient. Doses still waiting for an answer
 # and emails that never arrived are left out, so nobody is marked down for them.

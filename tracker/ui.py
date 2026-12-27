@@ -17,8 +17,6 @@ DELIVERY = {"queued": "Waiting", "preview": "Not sent, email is not set up",
             "sending": "Unclear, check with the patient", "sent": "Sent", "failed": "Failed",
             "skipped": "Not sent, too late"}
 
-OUTCOME_ICONS = {"Taken": "✅", "Not taken": "❌", "No answer": "❔", "Waiting for answer": "⏳",
-                 "Email problem": "⚠️", "Not sent yet": "🕒", "No course today": "➖"}
 
 
 @st.cache_resource(show_spinner="Preparing patient data")
